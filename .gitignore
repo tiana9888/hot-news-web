@@ -51,9 +51,6 @@ coverage/
 .eslintcache
 .node_repl_history
 
-# Output HTML
-*.html
-
 # Vite
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
