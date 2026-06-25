@@ -4,6 +4,14 @@
   "framework": "vite",
   "rewrites": [
     {
+      "source": "/miniprogram",
+      "destination": "/miniprogram/index.html"
+    },
+    {
+      "source": "/miniprogram/",
+      "destination": "/miniprogram/index.html"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }
