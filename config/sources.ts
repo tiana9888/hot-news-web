@@ -4,7 +4,7 @@ export interface NewsSource {
   url: string;
   logo?: string;
   description?: string;
-  authorityLevel: 'national' | 'international' | 'industry' | 'general' | 'selfMedia';
+  authorityLevel: 'official' | 'national' | 'international' | 'industry' | 'general' | 'selfMedia';
   categoryIds: string[];
   platform?: 'wechat' | 'xiaohongshu' | 'douyin' | 'weibo' | 'website';
   feedUrl?: string;
@@ -571,6 +571,110 @@ export const NEWS_SOURCES: NewsSource[] = [
     description: '柳叶刀子刊，专注数字健康',
     authorityLevel: 'international',
     categoryIds: ['ai-medical']
+  },
+  {
+    id: 'openai-news',
+    name: 'OpenAI News',
+    url: 'https://openai.com/news/',
+    description: 'OpenAI 官方新闻与研究更新',
+    authorityLevel: 'official',
+    categoryIds: ['ai-hot'],
+    platform: 'website',
+    feedUrl: 'https://openai.com/news/rss.xml',
+  },
+  {
+    id: 'microsoft-ai-blog',
+    name: 'Microsoft AI Blog',
+    url: 'https://blogs.microsoft.com/ai/',
+    description: '微软 AI 官方博客与产品动态',
+    authorityLevel: 'official',
+    categoryIds: ['ai-hot'],
+    platform: 'website',
+    feedUrl: 'https://blogs.microsoft.com/ai/feed/',
+  },
+  {
+    id: 'nvidia-ai-blog',
+    name: 'NVIDIA AI Blog',
+    url: 'https://blogs.nvidia.com/blog/category/deep-learning/',
+    description: 'NVIDIA 深度学习、GPU 与 AI 基础设施动态',
+    authorityLevel: 'official',
+    categoryIds: ['ai-hot'],
+    platform: 'website',
+    feedUrl: 'https://blogs.nvidia.com/blog/category/deep-learning/feed/',
+  },
+  {
+    id: 'arxiv-ai',
+    name: 'arXiv AI/ML',
+    url: 'https://arxiv.org/list/cs.AI/recent',
+    description: 'arXiv 人工智能与机器学习论文源',
+    authorityLevel: 'international',
+    categoryIds: ['ai-hot', 'ai-medical'],
+    platform: 'website',
+  },
+  {
+    id: 'nih-news',
+    name: 'NIH News Releases',
+    url: 'https://www.nih.gov/news-events/news-releases',
+    description: '美国国立卫生研究院官方新闻',
+    authorityLevel: 'official',
+    categoryIds: ['social-health', 'ai-medical'],
+    platform: 'website',
+    feedUrl: 'https://www.nih.gov/news-events/news-releases/feed',
+  },
+  {
+    id: 'mobihealthnews',
+    name: 'MobiHealthNews',
+    url: 'https://www.mobihealthnews.com',
+    description: '国际数字医疗与健康科技媒体',
+    authorityLevel: 'industry',
+    categoryIds: ['ai-medical', 'social-health'],
+    platform: 'website',
+    feedUrl: 'https://www.mobihealthnews.com/rss.xml',
+  },
+  {
+    id: 'tencent-tech-wechat',
+    name: '腾讯科技',
+    url: 'https://tech.qq.com',
+    description: '腾讯科技公众号与科技新闻源',
+    authorityLevel: 'industry',
+    categoryIds: ['ai-hot', 'social-news'],
+    platform: 'wechat',
+  },
+  {
+    id: 'aliyun-dev-wechat',
+    name: '阿里云开发者',
+    url: 'https://developer.aliyun.com',
+    description: '阿里云开发者公众号，覆盖云计算、AI工程实践与开发者生态',
+    authorityLevel: 'industry',
+    categoryIds: ['ai-hot'],
+    platform: 'wechat',
+  },
+  {
+    id: 'volcengine-wechat',
+    name: '火山引擎',
+    url: 'https://www.volcengine.com',
+    description: '火山引擎公众号，覆盖大模型、云服务和企业 AI 应用',
+    authorityLevel: 'industry',
+    categoryIds: ['ai-hot'],
+    platform: 'wechat',
+  },
+  {
+    id: 'cyzone-health-wechat',
+    name: '赛柏蓝',
+    url: 'https://mp.weixin.qq.com',
+    description: '医药产业政策、医疗健康商业与监管动态公众号',
+    authorityLevel: 'industry',
+    categoryIds: ['ai-medical', 'social-health'],
+    platform: 'wechat',
+  },
+  {
+    id: 'eyaojingliren-wechat',
+    name: 'E药经理人',
+    url: 'https://mp.weixin.qq.com',
+    description: '医药产业、创新药与数字医疗商业分析公众号',
+    authorityLevel: 'industry',
+    categoryIds: ['ai-medical', 'social-health'],
+    platform: 'wechat',
   },
 
   // ===== 社交媒体平台数据源 =====

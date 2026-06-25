@@ -121,14 +121,14 @@ export default function ArticleDetail({ article, onClose }: ArticleDetailProps) 
                  article.validation.status === 'rejected' ? '❌' : '🔍'}
               </span>
               <span>
-                {article.validation.status === 'verified' ? `多源验证通过（可信度 ${article.validation.score}分）` :
-                 article.validation.status === 'warning'  ? `信息存疑，建议多方核实（${article.validation.score}分）` :
+                {article.validation.status === 'verified' ? `交叉验证通过（可信度 ${article.validation.score}分）` :
+                 article.validation.status === 'warning'  ? `需要复核，建议多方核实（${article.validation.score}分）` :
                  article.validation.status === 'rejected' ? '疑似不实信息，请谨慎参考' :
-                 '正在多源验证中...'}
+                 `来源待核验（可信度 ${article.validation.score}分）`}
               </span>
               {article.validation.sources && article.validation.sources.length > 0 && (
                 <span className="ml-1 text-gray-500">
-                  已核验来源：{article.validation.sources.join(' / ')}
+                  来源记录：{article.validation.sources.join(' / ')}
                 </span>
               )}
             </div>

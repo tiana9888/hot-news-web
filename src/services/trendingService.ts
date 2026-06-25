@@ -5,6 +5,11 @@
  */
 import type { Article } from '../../types/article';
 import { classifyImportance } from '../../config/importance';
+import {
+  buildValidationInfo,
+  classifyDeterministicRating,
+  estimateEngagement,
+} from '../utils/articleQuality';
 
 interface TrendingItem {
   title: string;
@@ -355,6 +360,9 @@ function trendingItemToArticle(item: TrendingItem, source: TrendingSource, index
   };
 
   const hotNum = typeof item.hot === 'string' ? parseInt(item.hot) : (item.hot || 0);
+  const engagement = hotNum > 0
+    ? { readCount: hotNum, likeCount: Math.round(hotNum / 50) }
+    : estimateEngagement(`${source.name}-${item.title}`, 1.4);
 
   return {
     id: `trending-${source.platform}-${Date.now()}-${index}`,
@@ -364,12 +372,12 @@ function trendingItemToArticle(item: TrendingItem, source: TrendingSource, index
       ? `${item.desc}（当前热度${hotNum > 0 ? hotNum.toLocaleString() : '较高'}，来源：${source.name}）`
       : `来自${source.name}的热门话题：${item.title}。该话题目前在该平台引发大量关注和讨论，反映了当前社会对相关议题的高度关注。`,
     content: `${item.title}\n\n${item.desc || '暂无详细描述'}\n\n【热度分析】\n\n该话题目前在${source.name}平台热度${hotNum > 0 ? hotNum.toLocaleString() : '较高'}，引发了广泛的关注和讨论。从话题趋势来看，反映了当前${source.name === '微博' ? '社会公众' : source.name === '知乎' ? '知识群体' : '用户群体'}对相关议题的高度关注和积极互动。\n\n【背景补充】\n\n该话题涉及${source.name}平台的热门讨论方向，代表了近期公众关注的核心议题。如需了解详细内容和用户讨论，请点击底部「来源官网」按钮查看原文报道。`,
-    publishTime: new Date(Date.now() - Math.random() * 3600000), // 过去1小时内随机
+    publishTime: new Date(Date.now() - index * 600000),
     crawlTime: new Date(),
     source: source.name,
     sourceUrl: item.url || TRENDING_FALLBACK_URLS[source.platform] || `https://www.${source.platform}.com`,
     author: item.author || source.name,
-    rating: hotNum > 1000000 ? 'S' : hotNum > 100000 ? 'A' : hotNum > 10000 ? 'B' : 'C',
+    rating: classifyDeterministicRating(item.title.trim(), source.name, hotNum),
     importance: classifyImportance(item.title.trim(), source.name),
     category: {
       id: categoryId,
@@ -378,18 +386,17 @@ function trendingItemToArticle(item: TrendingItem, source: TrendingSource, index
       icon: categoryIcons[categoryId] || '🔥',
     },
     tags: ['热搜', source.name, '实时热点'],
-    coverImage: item.cover || `https://picsum.photos/600/400?random=${index + 200}`,
-    readCount: hotNum > 0 ? hotNum : Math.floor(Math.random() * 50000) + 1000,
-    likeCount: Math.floor(Math.random() * 5000) + 100,
+    coverImage: item.cover || undefined,
+    readCount: engagement.readCount,
+    likeCount: engagement.likeCount,
     status: 'published',
-    validation: {
-      score: 75 + Math.floor(Math.random() * 20),
-      status: 'verified',
+    validation: buildValidationInfo({
+      title: item.title.trim(),
+      source: source.name,
       sources: [source.name],
-      checks: [],
-      issues: [],
-      lastCheckedAt: new Date(),
-    },
+      url: item.url,
+      issues: ['热榜来源反映平台讨论热度，不等同于事实确认'],
+    }),
   };
 }
 
@@ -430,7 +437,7 @@ export async function fetchTrendingByCategory(categoryId: string, limit = 20): P
   });
 
   return articles
-    .sort((a, b) => b.readCount - a.readCount)
+    .sort((a, b) => (b.readCount ?? 0) - (a.readCount ?? 0))
     .slice(0, limit);
 }
 
@@ -442,7 +449,7 @@ export async function fetchAllTrending(limit = 50): Promise<Article[]> {
     if (r.status === 'fulfilled') articles.push(...r.value);
   });
   return articles
-    .sort((a, b) => b.readCount - a.readCount)
+    .sort((a, b) => (b.readCount ?? 0) - (a.readCount ?? 0))
     .slice(0, limit);
 }
 

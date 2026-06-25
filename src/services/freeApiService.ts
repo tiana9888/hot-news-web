@@ -14,6 +14,11 @@
 
 import type { Article } from '../../types/article';
 import { classifyImportance } from '../../config/importance';
+import {
+  buildValidationInfo,
+  estimateEngagement,
+  stableHash,
+} from '../utils/articleQuality';
 
 // ─────────────────────────────────────────────
 // API 配置
@@ -74,6 +79,25 @@ interface HNItem {
   type?: string;
 }
 
+function hasAiSignal(text: string): boolean {
+  return [
+    /\bai\b/i,
+    /\bllm\b/i,
+    /\bgpt\b/i,
+    /\bopenai\b/i,
+    /\bmachine learning\b/i,
+    /\bartificial intelligence\b/i,
+    /\bdeep learning\b/i,
+    /\bneural\b/i,
+    /\bnvidia\b/i,
+    /\bgemini\b/i,
+    /\bclaude\b/i,
+    /\bmodel\b/i,
+    /\binference\b/i,
+    /\btransformer\b/i,
+  ].some(pattern => pattern.test(text));
+}
+
 async function fetchHackerNews(): Promise<Article[]> {
   try {
     // 获取热门 story IDs
@@ -96,15 +120,8 @@ async function fetchHackerNews(): Promise<Article[]> {
         const item: HNItem = await itemRes.json();
 
         // 只取包含 AI/ML/Tech 关键词的故事
-        const title = (item.title || '').toLowerCase();
-        if (
-          !title.includes('ai') && !title.includes('llm') &&
-          !title.includes('gpt') && !title.includes('machine') &&
-          !title.includes('openai') && !title.includes('model') &&
-          !title.includes('google') && !title.includes('apple') &&
-          !title.includes('meta') && !title.includes('deep') &&
-          !title.includes('neural') && !title.includes('intelligence')
-        ) {
+        const title = item.title || '';
+        if (!hasAiSignal(title)) {
           continue;
         }
 
@@ -123,18 +140,17 @@ async function fetchHackerNews(): Promise<Article[]> {
           importance: classifyImportance(item.title || '', 'Hacker News', new Date((item.time || 0) * 1000)),
           category: { id: 'ai-hot', name: 'AI热点', slug: 'ai-hot', icon: '🤖' },
           tags: ['HackerNews', '科技社区', 'AI'],
-          coverImage: `https://picsum.photos/600/400?random=${item.id}`,
+          coverImage: undefined,
           readCount: (item.score || 0) * 2,
           likeCount: item.score || 0,
           status: 'published',
-          validation: {
-            score: 70,
-            status: 'pending',
+          validation: buildValidationInfo({
+            title: item.title || '',
+            source: 'Hacker News',
             sources: ['Hacker News'],
-            checks: [],
-            issues: [],
-            lastCheckedAt: new Date(),
-          },
+            url: item.url || `https://news.ycombinator.com/item?id=${item.id}`,
+            isSocial: true,
+          }),
         });
 
         if (articles.length >= 8) break;
@@ -197,18 +213,18 @@ async function fetchReddit(subreddits: string[] = ['MachineLearning', 'artificia
           importance: classifyImportance(p.title, 'Reddit', new Date(p.created_utc * 1000)),
           category: { id: 'ai-hot', name: 'AI热点', slug: 'ai-hot', icon: '🤖' },
           tags: ['Reddit', '社区讨论', 'AI'],
-          coverImage: p.thumbnail?.startsWith('http') ? p.thumbnail : `https://picsum.photos/600/400?random=${p.created_utc}`,
+          coverImage: p.thumbnail?.startsWith('http') ? p.thumbnail : undefined,
           readCount: p.score + p.num_comments * 5,
           likeCount: p.score,
           status: 'published',
-          validation: {
-            score: 60,
-            status: 'pending',
-            sources: ['Reddit'],
-            checks: [],
-            issues: [{ id: `rd-${p.created_utc}`, type: 'warning', message: '社区来源，可能包含主观观点', severity: 1 }],
-            lastCheckedAt: new Date(),
-          },
+          validation: buildValidationInfo({
+            title: p.title,
+            source: `Reddit r/${sub}`,
+            sources: [`Reddit r/${sub}`],
+            url: p.url || `https://reddit.com${p.permalink}`,
+            isSocial: true,
+            issues: ['社区来源，可能包含主观观点'],
+          }),
         });
       }
     } catch {
@@ -245,8 +261,8 @@ async function fetchDevTo(): Promise<Article[]> {
     if (!res.ok) throw new Error('DEV.to API failed');
     const posts: DevToArticle[] = await res.json();
 
-    return posts.map((post, i) => ({
-      id: `devto-${i}`,
+    return posts.map(post => ({
+      id: `devto-${stableHash(post.url || post.title)}`,
       title: post.title,
       subtitle: `DEV.to · ${post.tag_list.slice(0, 3).join(', ')}`,
       summary: post.description?.slice(0, 200) || post.title,
@@ -260,18 +276,17 @@ async function fetchDevTo(): Promise<Article[]> {
       importance: classifyImportance(post.title, 'DEV.to', new Date(post.published_at)),
       category: { id: 'ai-hot', name: 'AI热点', slug: 'ai-hot', icon: '🤖' },
       tags: ['DEV.to', '技术社区', 'AI', ...post.tag_list.slice(0, 3)],
-      coverImage: post.social_image || `https://picsum.photos/600/400?random=${i + 300}`,
+      coverImage: post.social_image || undefined,
       readCount: post.positive_reactions_count * 10,
       likeCount: post.positive_reactions_count,
       status: 'published',
-      validation: {
-        score: 75,
-        status: 'verified',
+      validation: buildValidationInfo({
+        title: post.title,
+        source: 'DEV.to',
         sources: ['DEV.to'],
-        checks: [],
-        issues: [],
-        lastCheckedAt: new Date(),
-      },
+        url: post.url,
+        isSocial: true,
+      }),
     }));
   } catch {
     console.warn('[FreeAPI] DEV.to unavailable');
@@ -305,8 +320,8 @@ async function fetchGitHubTrending(): Promise<Article[]> {
       const desc = (r.description || '').toLowerCase();
       return desc.includes('ai') || desc.includes('llm') || desc.includes('ml') ||
              desc.includes('gpt') || desc.includes('machine learning');
-    }).slice(0, 5).map((repo, i) => ({
-      id: `gh-${i}`,
+    }).slice(0, 5).map(repo => ({
+      id: `gh-${stableHash(`${repo.author}/${repo.name}`)}`,
       title: `GitHub热门: ${repo.author}/${repo.name} ⭐${repo.stars || 0}`,
       subtitle: `${repo.language || '多语言'} · ${repo.stars?.toLocaleString() || 0} stars`,
       summary: repo.description || '',
@@ -320,18 +335,17 @@ async function fetchGitHubTrending(): Promise<Article[]> {
       importance: classifyImportance(repo.description || '', 'GitHub'),
       category: { id: 'ai-hot', name: 'AI热点', slug: 'ai-hot', icon: '🤖' },
       tags: ['开源', 'GitHub', 'AI工具'],
-      coverImage: `https://picsum.photos/600/400?random=${i + 400}`,
+      coverImage: undefined,
       readCount: (repo.stars || 0) * 5,
       likeCount: repo.stars || 0,
       status: 'published',
-      validation: {
-        score: 80,
-        status: 'verified',
+      validation: buildValidationInfo({
+        title: repo.name || '',
+        source: 'GitHub Trending',
         sources: ['GitHub Trending'],
-        checks: [],
-        issues: [],
-        lastCheckedAt: new Date(),
-      },
+        url: repo.url || 'https://github.com/trending',
+        isSocial: true,
+      }),
     }));
   } catch {
     console.warn('[FreeAPI] GitHub Trending unavailable');
@@ -352,34 +366,38 @@ function generateFallbackArticles(): Article[] {
     { title: 'Reddit讨论：GPT-5 API定价策略是否合理？开发者怎么看', source: 'Reddit', url: 'https://www.reddit.com/r/artificial/' },
   ];
 
-  return items.map((item, i) => ({
-    id: `free-fallback-${i}`,
-    title: item.title,
-    subtitle: `开源社区 · ${item.source}`,
-    summary: item.title,
-    content: item.title,
-    publishTime: new Date(Date.now() - i * 600000),
-    crawlTime: new Date(),
-    source: item.source,
-    sourceUrl: item.url,
-    author: '社区用户',
-    rating: 'B',
-    importance: 'B' as const,
-    category: { id: 'ai-hot', name: 'AI热点', slug: 'ai-hot', icon: '🤖' },
-    tags: ['开源社区', 'AI', '开发者'],
-    coverImage: `https://picsum.photos/600/400?random=${i + 900}`,
-    readCount: Math.floor(Math.random() * 8000) + 500,
-    likeCount: Math.floor(Math.random() * 1000) + 30,
-    status: 'published',
-    validation: {
-      score: 70,
-      status: 'pending',
-      sources: ['Free API'],
-      checks: [],
-      issues: [{ id: `fb-${i}`, type: 'warning', message: '开源社区内容，观点仅供参考', severity: 1 }],
-      lastCheckedAt: new Date(),
-    },
-  }));
+  return items.map((item, i) => {
+    const engagement = estimateEngagement(`${item.source}-${item.title}`, 0.8);
+    return {
+      id: `free-fallback-${i}`,
+      title: item.title,
+      subtitle: `开源社区 · ${item.source}`,
+      summary: item.title,
+      content: item.title,
+      publishTime: new Date(Date.now() - i * 600000),
+      crawlTime: new Date(),
+      source: item.source,
+      sourceUrl: item.url,
+      author: '社区用户',
+      rating: 'B',
+      importance: 'B' as const,
+      category: { id: 'ai-hot', name: 'AI热点', slug: 'ai-hot', icon: '🤖' },
+      tags: ['开源社区', 'AI', '开发者', '兜底线索'],
+      coverImage: undefined,
+      readCount: engagement.readCount,
+      likeCount: engagement.likeCount,
+      status: 'published',
+      validation: buildValidationInfo({
+        title: item.title,
+        source: item.source,
+        sources: [item.source],
+        url: item.url,
+        isFallback: true,
+        isSocial: true,
+        issues: ['开源社区内容，观点仅供参考'],
+      }),
+    };
+  });
 }
 
 // ─────────────────────────────────────────────

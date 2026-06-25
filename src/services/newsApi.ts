@@ -5,6 +5,11 @@
  */
 import type { Article } from '../../types/article';
 import { classifyImportance } from '../../config/importance';
+import {
+  buildValidationInfo,
+  classifyDeterministicRating,
+  estimateEngagement,
+} from '../utils/articleQuality';
 
 export interface NewsApiResponse {
   status: string;
@@ -50,16 +55,16 @@ const DATA_SOURCES: NewsDataSource[] = [
   {
     name: 'GNews',
     baseUrl: 'https://gnews.io/api/v4',
-    apiKey: import.meta.env.VITE_GNEWS_API_KEY || '7a9e7d1e62e497a33484784d54564c87',
-    enabled: true,
+    apiKey: import.meta.env.VITE_GNEWS_API_KEY || '',
+    enabled: !!import.meta.env.VITE_GNEWS_API_KEY,
     rateLimit: 1000,
     description: '全球新闻，每日1000次免费',
   },
   {
     name: 'NewsAPI',
     baseUrl: 'https://newsapi.org/v2',
-    apiKey: import.meta.env.VITE_NEWS_API_KEY || '55f35835fc9c4880b0f0b9e9a2bb2a2d',
-    enabled: true,
+    apiKey: import.meta.env.VITE_NEWS_API_KEY || '',
+    enabled: !!import.meta.env.VITE_NEWS_API_KEY,
     rateLimit: 100,
     description: '全球主流媒体，每日100次免费',
   },
@@ -307,15 +312,6 @@ function getCategoryMeta(id: string): { name: string; icon: string } {
   return meta[id] || { name: '新闻', icon: '📄' };
 }
 
-function determineRating(title: string, source: string): 'S' | 'A' | 'B' | 'C' {
-  const t = title.toLowerCase();
-  const breakingKw = ['breaking', 'urgent', 'exclusive', '突发', '紧急', '重大', '独家'];
-  const authoritativeSrc = ['新华社', '人民日报', '央视', 'reuters', 'bbc', 'ap news', 'xinhua', 'guardian', 'nyt', 'nytimes'];
-  if (breakingKw.some(k => t.includes(k))) return 'S';
-  if (authoritativeSrc.some(s => source.toLowerCase().includes(s))) return 'A';
-  return Math.random() > 0.6 ? 'B' : 'C';
-}
-
 function extractTags(title: string): string[] {
   const keywords: Record<string, string> = {
     'ai': 'AI', 'artificial intelligence': '人工智能', 'machine learning': '机器学习',
@@ -341,6 +337,7 @@ function buildArticle(params: {
 }): Article {
   const categoryId = determineCategory(params.title, params.description);
   const meta = getCategoryMeta(categoryId);
+  const engagement = estimateEngagement(`${params.source}-${params.title}`, 1);
   return {
     id: generateId(params.apiSource, params.index),
     title: params.title,
@@ -352,22 +349,20 @@ function buildArticle(params: {
     source: params.source,
     sourceUrl: params.url,
     author: params.author || params.source,
-    rating: determineRating(params.title, params.source),
+    rating: classifyDeterministicRating(params.title, params.source),
     importance: classifyImportance(params.title, params.source, new Date(params.publishedAt)),
     category: { id: categoryId, name: meta.name, slug: categoryId, icon: meta.icon },
     tags: extractTags(params.title),
-    coverImage: params.image || `https://picsum.photos/600/400?random=${params.index}`,
-    readCount: Math.floor(Math.random() * 10000) + 100,
-    likeCount: Math.floor(Math.random() * 1000) + 10,
+    coverImage: params.image || undefined,
+    readCount: engagement.readCount,
+    likeCount: engagement.likeCount,
     status: 'published',
-    validation: {
-      score: 80 + Math.floor(Math.random() * 20),
-      status: 'verified',
+    validation: buildValidationInfo({
+      title: params.title,
+      source: params.source,
       sources: [params.source, params.apiSource],
-      checks: [],
-      issues: [],
-      lastCheckedAt: new Date(),
-    },
+      url: params.url,
+    }),
   };
 }
 

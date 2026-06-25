@@ -41,6 +41,11 @@
 
 import type { Article } from '../../types/article';
 import { classifyImportance } from '../../config/importance';
+import {
+  buildValidationInfo,
+  estimateEngagement,
+  stableHash,
+} from '../utils/articleQuality';
 
 // ─────────────────────────────────────────────
 // KOL 账号配置
@@ -338,6 +343,113 @@ const KOL_ACCOUNTS: KolAccount[] = [
     url: 'https://mp.weixin.qq.com',
     categoryIds: ['social-health'],
     description: '医疗健康深度报道媒体，聚焦医改政策、药品监管与健康产业分析',
+  },
+  // ── 新增：AI/科技公司与开发者公众号 ──
+  {
+    id: 'tencent-tech',
+    name: '腾讯科技',
+    wechatName: '腾讯科技',
+    url: 'https://tech.qq.com',
+    categoryIds: ['ai-hot', 'social-news'],
+    description: '科技公司动态、AI应用与互联网产业新闻',
+  },
+  {
+    id: 'aliyun-dev',
+    name: '阿里云开发者',
+    wechatName: '阿里云开发者',
+    url: 'https://developer.aliyun.com',
+    categoryIds: ['ai-hot'],
+    description: '云计算、AI工程实践与开发者生态',
+  },
+  {
+    id: 'volcengine',
+    name: '火山引擎',
+    wechatName: '火山引擎',
+    url: 'https://www.volcengine.com',
+    categoryIds: ['ai-hot'],
+    description: 'AI云服务、大模型应用与企业技术实践',
+  },
+  {
+    id: 'google-developers-cn',
+    name: '谷歌开发者',
+    wechatName: '谷歌开发者',
+    url: 'https://developers.google.cn',
+    categoryIds: ['ai-hot'],
+    description: 'Google AI、Android 与开发者技术动态',
+  },
+  {
+    id: 'appso',
+    name: 'APPSO',
+    wechatName: 'APPSO',
+    url: 'https://www.ifanr.com/app',
+    categoryIds: ['ai-hot'],
+    description: 'AI工具、效率应用与消费科技',
+  },
+  // ── 新增：医疗健康公众号 ──
+  {
+    id: 'cyzone-health',
+    name: '赛柏蓝',
+    wechatName: '赛柏蓝',
+    url: 'https://mp.weixin.qq.com',
+    categoryIds: ['ai-medical', 'social-health'],
+    description: '医药产业政策、医疗健康商业与监管动态',
+  },
+  {
+    id: 'eyaojingliren',
+    name: 'E药经理人',
+    wechatName: 'E药经理人',
+    url: 'https://mp.weixin.qq.com',
+    categoryIds: ['ai-medical', 'social-health'],
+    description: '医药产业、创新药与数字医疗商业分析',
+  },
+  {
+    id: 'vcbeat',
+    name: '动脉网',
+    wechatName: '动脉网',
+    url: 'https://www.vcbeat.top',
+    categoryIds: ['ai-medical', 'social-health'],
+    description: '医疗健康产业创新、AI医疗与投融资',
+  },
+  // ── 新增：社会新闻/财经公众号 ──
+  {
+    id: 'xinhua-wechat',
+    name: '新华社',
+    wechatName: '新华社',
+    url: 'https://www.news.cn',
+    categoryIds: ['social-news'],
+    description: '国家通讯社官方公众号，覆盖时政与社会热点',
+  },
+  {
+    id: 'people-wechat',
+    name: '人民日报',
+    wechatName: '人民日报',
+    url: 'https://www.people.com.cn',
+    categoryIds: ['social-news', 'social-health'],
+    description: '人民日报官方公众号，权威时政、民生与健康资讯',
+  },
+  {
+    id: 'cctv-wechat',
+    name: '央视新闻',
+    wechatName: '央视新闻',
+    url: 'https://news.cctv.com',
+    categoryIds: ['social-news', 'social-health'],
+    description: '央视新闻官方公众号，重大新闻和社会事件',
+  },
+  {
+    id: 'caixin-wechat',
+    name: '财新',
+    wechatName: '财新',
+    url: 'https://www.caixin.com',
+    categoryIds: ['social-news', 'ai-hot', 'ai-medical'],
+    description: '财经、科技产业、医疗健康商业新闻',
+  },
+  {
+    id: 'yicai-wechat',
+    name: '第一财经',
+    wechatName: '第一财经',
+    url: 'https://www.yicai.com',
+    categoryIds: ['social-news', 'ai-hot'],
+    description: '财经新闻、产业趋势与公司动态',
   },
 ];
 
@@ -756,10 +868,7 @@ function generateKolMockArticles(
   }
 
   // 打乱顺序，避免同一KOL堆在一起
-  for (let i = items.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [items[i], items[j]] = [items[j], items[i]];
-  }
+  items.sort((a, b) => stableHash(`${a.kolId}-${a.title}`) - stableHash(`${b.kolId}-${b.title}`));
 
   return items;
 }
@@ -775,8 +884,8 @@ function generateKolMockArticles(
  * @returns KOL 文章列表
  */
 export async function fetchKolArticles(category: string): Promise<Article[]> {
-  // 支持 AI热点、AI医疗、社会健康 三个板块
-  if (!['ai-hot', 'ai-medical', 'social-health'].includes(category)) {
+  // 支持 AI热点、AI医疗、社会健康、社会新闻四个板块
+  if (!['ai-hot', 'ai-medical', 'social-health', 'social-news'].includes(category)) {
     return [];
   }
 
@@ -788,6 +897,7 @@ export async function fetchKolArticles(category: string): Promise<Article[]> {
     'ai-hot': { name: 'AI热点', icon: '🤖' },
     'ai-medical': { name: 'AI医疗', icon: '🏥' },
     'social-health': { name: '社会健康', icon: '💊' },
+    'social-news': { name: '社会新闻', icon: '📰' },
   };
   const meta = categoryNames[category] || { name: '资讯', icon: '📄' };
 
@@ -822,23 +932,17 @@ export async function fetchKolArticles(category: string): Promise<Article[]> {
           importance: classifyImportance(item.title, kol.name),
           category: { id: category, name: meta.name, slug: category, icon: meta.icon },
           tags: [kol.name, '行业KOL', '深度分析'],
-          coverImage: item.url ? undefined : `https://picsum.photos/600/400?random=${Date.now() + j + 800}`,
-          readCount: Math.floor(Math.random() * 80000) + 5000,
-          likeCount: Math.floor(Math.random() * 3000) + 100,
+          coverImage: undefined,
+          ...estimateEngagement(`${kol.name}-${item.title}`, 1.25),
           status: 'published',
-          validation: {
-            score: 78,
-            status: 'pending',
-            sources: [kol.name],
-            checks: [],
-            issues: [{
-              id: `kol-${kol.id}-${j}`,
-              type: 'warning' as const,
-              message: `来自${kol.name}公众号，行业权威来源`,
-              severity: 1,
-            }],
-            lastCheckedAt: new Date(),
-          },
+          validation: buildValidationInfo({
+            title: item.title,
+            source: kol.name,
+            sources: [kol.name, '微信公众号'],
+            url: item.url,
+            isSocial: true,
+            issues: [`来自${kol.name}公众号，建议点击原文核验`],
+          }),
         });
       });
     }
@@ -864,7 +968,7 @@ export async function fetchKolArticles(category: string): Promise<Article[]> {
           subtitle: `📢 ${kol?.name || item.kolId}（行业KOL）`,
           summary: `${kol?.name || item.kolId}最新分析：${item.title}。该文深入探讨了相关领域的最新趋势，涵盖技术突破、产业应用和行业前景等核心话题，为读者带来专业视角的深度解读与一手洞察。`,
           content: `${kol?.name || item.kolId}：${item.title}\n\n【内容概述】\n\n${item.title}。本文由${kol?.name || item.kolId}公众号发布，对该话题进行了深度分析和专业解读。文章从多个维度展开讨论，涵盖行业背景、技术原理、应用案例和未来展望等核心内容，为读者带来最新的行业洞见和趋势判断。\n\n【核心看点】\n\n• 行业最新动态与趋势分析\n• 关键技术突破与应用场景\n• 产业影响与商业模式创新\n• 未来发展方向与投资机遇\n\n【文章来源】\n\n本文来自 ${kol?.name || item.kolId} 公众号（行业KOL来源），点击底部「来源官网」按钮阅读完整原文。`,
-          publishTime: new Date(Date.now() - Math.random() * 14400000), // 4小时内
+          publishTime: new Date(Date.now() - (index + 1) * 1200000),
           crawlTime: new Date(),
           source: kol?.name || item.kolId,
           sourceUrl,
@@ -872,24 +976,19 @@ export async function fetchKolArticles(category: string): Promise<Article[]> {
           rating: 'B' as const,
           importance: classifyImportance(item.title, kol?.name || item.kolId),
           category: { id: category, name: meta.name, slug: category, icon: meta.icon },
-          tags: [kol?.name || item.kolId, '行业KOL'],
-          coverImage: `https://picsum.photos/600/400?random=${Date.now() + index + 900}`,
-          readCount: Math.floor(Math.random() * 100000) + 10000,
-          likeCount: Math.floor(Math.random() * 5000) + 200,
+          tags: [kol?.name || item.kolId, '行业KOL', '兜底线索'],
+          coverImage: undefined,
+          ...estimateEngagement(`${kol?.name || item.kolId}-${item.title}`, 0.9),
           status: 'published',
-          validation: {
-            score: 75,
-            status: 'pending',
+          validation: buildValidationInfo({
+            title: item.title,
+            source: kol?.name || item.kolId,
             sources: [kol?.name || item.kolId],
-            checks: [],
-            issues: [{
-              id: `kol-mock-${item.kolId}-${index}`,
-              type: 'warning' as const,
-              message: `来自${kol?.name || item.kolId}（模拟数据，实时抓取未命中）`,
-              severity: 2,
-            }],
-            lastCheckedAt: new Date(),
-          },
+            url: sourceUrl,
+            isFallback: true,
+            isSocial: true,
+            issues: [`来自${kol?.name || item.kolId}（实时抓取未命中）`],
+          }),
         } as Article;
       });
 

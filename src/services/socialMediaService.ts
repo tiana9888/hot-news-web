@@ -19,6 +19,10 @@
 
 import type { Article } from '../../types/article';
 import { classifyImportance } from '../../config/importance';
+import {
+  buildValidationInfo,
+  estimateEngagement,
+} from '../utils/articleQuality';
 
 // ─────────────────────────────────────────────
 // 微信公众号文章数据源
@@ -38,7 +42,7 @@ interface WeChatArticle {
  * 注意：此接口有 CORS 限制，仅在开发环境可用的代理下工作
  */
 async function fetchWeChatArticles(
-  keywords: string[] = ['AI', '科技', '医疗', '健康'],
+  keywords: string[] = ['AI', '大模型', '科技', 'AI医疗', '医疗健康', '公共卫生'],
 ): Promise<WeChatArticle[]> {
   const queries = keywords.slice(0, 3);
   const results: WeChatArticle[] = [];
@@ -158,13 +162,15 @@ function generateSocialMockArticles(category: string): Article[] {
       '抖音': '🎵',
     };
 
+    const engagement = estimateEngagement(`${item.platform}-${item.title}`, 1.2);
+
     return {
       id: `social-${item.platform}-${Date.now()}-${index}`,
       title: item.title,
       subtitle: `${platformIcons[item.platform] || '📱'} ${item.platform}`,
       summary: `${item.platform}热门内容：${item.title}。该话题近期在${item.platform}平台引发广泛关注，内容涵盖行业前沿动态、专业观点和实用信息，为用户提供了高价值的资讯参考。`,
       content: `${item.title}\n\n【内容概述】\n\n该内容在${item.platform}平台发布后引发广泛关注。${item.title}，深入探讨了相关话题的核心要点，从多个角度为读者提供了专业见解和实用参考。\n\n【核心看点】\n\n• 行业最新动态与趋势解读\n• 专业观点与深度分析\n• 实用建议与行动指南\n• 读者互动与热点讨论\n\n【来源说明】\n\n本内容来自${item.platform}平台，点击底部「来源官网」按钮查看完整原文和读者评论。`,
-      publishTime: new Date(Date.now() - Math.random() * 7200000), // 2小时内
+      publishTime: new Date(Date.now() - (index + 1) * 900000),
       crawlTime: new Date(),
       source: item.platform,
       sourceUrl: getSocialSearchUrl(item.platform, item.title),
@@ -173,18 +179,19 @@ function generateSocialMockArticles(category: string): Article[] {
       importance: classifyImportance(item.title, item.platform),
       category: { id: item.cat, name: meta.name, slug: item.cat, icon: meta.icon },
       tags: [item.platform, '社交媒体', '热门'],
-      coverImage: `https://picsum.photos/600/400?random=${Date.now() + index}`,
-      readCount: Math.floor(Math.random() * 50000) + 1000,
-      likeCount: Math.floor(Math.random() * 5000) + 50,
+      coverImage: undefined,
+      readCount: engagement.readCount,
+      likeCount: engagement.likeCount,
       status: 'published',
-      validation: {
-        score: 60 + Math.floor(Math.random() * 20),
-        status: 'pending',
+      validation: buildValidationInfo({
+        title: item.title,
+        source: item.platform,
         sources: [item.platform],
-        checks: [],
-        issues: [{ id: `sm-${index}`, type: 'warning', message: '社交媒体来源，内容未经第三方验证', severity: 2 }],
-        lastCheckedAt: new Date(),
-      },
+        url: getSocialSearchUrl(item.platform, item.title),
+        isFallback: true,
+        isSocial: true,
+        issues: ['社交媒体来源，内容未经第三方验证'],
+      }),
     } as Article;
   });
 }
@@ -239,18 +246,17 @@ export async function fetchSocialMediaArticles(
             importance: classifyImportance(item.title, '微信公众号'),
             category: { id: category, name: meta.name, slug: category, icon: meta.icon },
             tags: ['微信公众号', '深度阅读'],
-            coverImage: item.cover || `https://picsum.photos/600/400?random=${index + 500}`,
-            readCount: Math.floor(Math.random() * 30000) + 500,
-            likeCount: Math.floor(Math.random() * 3000) + 30,
+            coverImage: item.cover,
+            ...estimateEngagement(`微信公众号-${item.title}`, 1.1),
             status: 'published',
-            validation: {
-              score: 65,
-              status: 'pending',
+            validation: buildValidationInfo({
+              title: item.title,
+              source: '微信公众号',
               sources: ['微信公众号'],
-              checks: [],
-              issues: [{ id: `wx-${index}`, type: 'warning', message: '公众号来源，需人工核实', severity: 2 }],
-              lastCheckedAt: new Date(),
-            },
+              url: item.url,
+              isSocial: true,
+              issues: ['公众号来源，需人工核实'],
+            }),
           });
         });
       }

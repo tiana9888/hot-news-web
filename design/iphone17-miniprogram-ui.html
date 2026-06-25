@@ -1,0 +1,1263 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AI热点情报小程序 · iPhone 17 上线前UI原型</title>
+  <style>
+    :root {
+      --canvas: #f2f2f7;
+      --app: #f7f7fa;
+      --card: #ffffff;
+      --ink: #111113;
+      --text: #343437;
+      --sub: #7d7d85;
+      --faint: #b9b9c0;
+      --line: rgba(60, 60, 67, .13);
+      --line-strong: rgba(60, 60, 67, .18);
+      --teal: #0f8f68;
+      --teal-soft: rgba(15, 143, 104, .10);
+      --blue: #3478f6;
+      --blue-soft: rgba(52, 120, 246, .10);
+      --red: #ff3b30;
+      --red-soft: rgba(255, 59, 48, .10);
+      --amber: #b76e00;
+      --amber-soft: rgba(183, 110, 0, .11);
+      --coral: #ff2d55;
+      --coral-soft: rgba(255, 45, 85, .10);
+      --green: #248a3d;
+      --green-soft: rgba(36, 138, 61, .10);
+      --purple: #af52de;
+      --purple-soft: rgba(175, 82, 222, .10);
+      --black: #111113;
+      --shadow: 0 28px 70px rgba(17, 17, 19, .16);
+      --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    html { background: var(--canvas); }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: linear-gradient(180deg, #fbfbfd 0%, #f2f2f7 56%, #e8e8ed 100%);
+      color: var(--ink);
+      font-family: var(--font);
+      letter-spacing: 0;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    .stage {
+      display: grid;
+      grid-template-columns: 402px minmax(320px, 520px);
+      gap: 36px;
+      align-items: start;
+      justify-content: center;
+      padding: 36px 24px;
+    }
+
+    .phone {
+      position: sticky;
+      top: 32px;
+      width: 402px;
+      height: 874px;
+      overflow: hidden;
+      background: var(--app);
+      border: 1px solid rgba(255, 255, 255, .92);
+      border-radius: 46px;
+      box-shadow: var(--shadow);
+    }
+    .phone::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(255,255,255,.72), rgba(255,255,255,0) 18%);
+      z-index: 0;
+    }
+    .phone > * { position: relative; }
+
+    .status {
+      position: absolute;
+      z-index: 10;
+      inset: 0 0 auto;
+      height: 58px;
+      pointer-events: none;
+    }
+    .status .time {
+      position: absolute;
+      left: 26px;
+      top: 17px;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .island {
+      position: absolute;
+      left: 158px;
+      top: 14px;
+      width: 86px;
+      height: 28px;
+      background: #060607;
+      border-radius: 999px;
+    }
+    .status .signal {
+      position: absolute;
+      right: 46px;
+      top: 23px;
+      width: 20px;
+      height: 10px;
+      background: #060607;
+      border-radius: 3px;
+    }
+    .status .battery {
+      position: absolute;
+      right: 18px;
+      top: 23px;
+      width: 22px;
+      height: 10px;
+      background: #060607;
+      border-radius: 3px;
+    }
+
+    .screen {
+      display: none;
+      height: 100%;
+      padding: 74px 16px 100px;
+      overflow: auto;
+      scrollbar-width: none;
+      scroll-behavior: smooth;
+    }
+    .screen::-webkit-scrollbar { display: none; }
+    .screen.active { display: block; }
+
+    .nav {
+      position: absolute;
+      z-index: 9;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 90px;
+      background: rgba(252, 252, 253, .86);
+      border-top: 1px solid var(--line);
+      box-shadow: 0 -12px 30px rgba(17, 17, 19, .035);
+      backdrop-filter: blur(28px) saturate(1.35);
+    }
+    .tab-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding: 12px 18px 0;
+    }
+    .tab {
+      display: block;
+      min-height: 44px;
+      border: 0;
+      background: transparent;
+      color: var(--sub);
+      font: inherit;
+      cursor: pointer;
+      text-align: center;
+      text-decoration: none;
+      font-size: 10px;
+      font-weight: 650;
+      letter-spacing: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .tab-icon {
+      display: block;
+      width: 23px;
+      height: 23px;
+      margin: 0 auto 4px;
+      stroke: currentColor;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      fill: none;
+    }
+    .tab.active { color: var(--ink); font-weight: 750; }
+    .home-indicator {
+      position: absolute;
+      left: 143px;
+      bottom: 8px;
+      width: 116px;
+      height: 5px;
+      border-radius: 999px;
+      background: #060607;
+    }
+
+    .top {
+      position: relative;
+      margin-bottom: 18px;
+      padding: 0 2px;
+    }
+    .top h1 {
+      margin: 0;
+      font-size: 32px;
+      line-height: 1.08;
+      font-weight: 780;
+      letter-spacing: 0;
+    }
+    .top p {
+      margin: 8px 0 0;
+      color: var(--sub);
+      font-size: 13px;
+      line-height: 1.35;
+      font-weight: 500;
+    }
+    .mini-menu {
+      position: absolute;
+      display: grid;
+      place-items: center;
+      right: 0;
+      top: 2px;
+      width: 44px;
+      height: 44px;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: rgba(255, 255, 255, .86);
+      color: var(--ink);
+      font-weight: 800;
+      font-size: 18px;
+      line-height: 1;
+      text-decoration: none;
+      box-shadow: 0 5px 14px rgba(17, 17, 19, .035);
+      backdrop-filter: blur(18px) saturate(1.2);
+    }
+    .tab:active,
+    .source-link:active,
+    .primary:active,
+    .secondary:active,
+    .choice:active,
+    .filter:active,
+    .mini-menu:active {
+      transform: scale(.98);
+    }
+
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 2px 16px; }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 28px;
+      padding: 0 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 680;
+      white-space: nowrap;
+      border: 1px solid rgba(60, 60, 67, .09);
+      background: rgba(255, 255, 255, .82);
+      color: var(--text);
+      backdrop-filter: blur(14px);
+    }
+    .chip.teal { background: var(--teal-soft); color: #087250; }
+    .chip.blue { background: var(--blue-soft); color: #245ecf; }
+    .chip.amber { background: var(--amber-soft); color: #805000; }
+    .chip.coral { background: var(--coral-soft); color: #c51f42; }
+    .chip.green { background: var(--green-soft); color: #167031; }
+    .chip.purple { background: var(--purple-soft); color: #7a2ea4; }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      box-shadow: 0 1px 1px rgba(17, 17, 19, .025), 0 12px 26px rgba(17, 17, 19, .045);
+      backdrop-filter: blur(18px) saturate(1.08);
+    }
+    .section {
+      margin: 22px 2px 12px;
+    }
+    .section h2 {
+      margin: 0;
+      font-size: 18px;
+      line-height: 1.2;
+      font-weight: 760;
+    }
+    .section p {
+      margin: 7px 0 0;
+      color: var(--sub);
+      font-size: 11px;
+      line-height: 1.3;
+    }
+
+    .conclusion {
+      margin: 0 0 14px;
+      padding: 19px 18px 18px;
+      position: relative;
+      overflow: hidden;
+    }
+    .conclusion::before {
+      content: "";
+      position: absolute;
+      left: 18px;
+      right: 18px;
+      top: 0;
+      height: 1px;
+      background: linear-gradient(90deg, rgba(255,45,85,.0), rgba(255,45,85,.42), rgba(52,120,246,.42), rgba(255,45,85,.0));
+    }
+    .conclusion h2 {
+      margin: 0 0 14px;
+      font-size: 13px;
+      color: var(--sub);
+      font-weight: 760;
+    }
+    .conclusion p {
+      margin: 0;
+      color: var(--text);
+      font-size: 15px;
+      line-height: 1.55;
+      font-weight: 560;
+    }
+    .alert {
+      margin: 0 0 18px;
+      padding: 14px 16px;
+      border-radius: 18px;
+      background: var(--red-soft);
+      color: var(--red);
+      font-size: 13px;
+      font-weight: 720;
+      border: 1px solid rgba(255, 59, 48, .10);
+    }
+
+    .filters {
+      display: flex;
+      gap: 4px;
+      margin: 0 0 18px;
+      padding: 4px;
+      border-radius: 18px;
+      background: rgba(118, 118, 128, .12);
+      overflow-x: auto;
+      scrollbar-width: none;
+    }
+    .filters::-webkit-scrollbar {
+      display: none;
+    }
+    .filter {
+      flex: 1 0 auto;
+      min-width: 72px;
+      min-height: 34px;
+      border: 0;
+      border-radius: 15px;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-size: 12px;
+      font-weight: 720;
+      cursor: pointer;
+    }
+    .filter.active {
+      background: white;
+      color: var(--black);
+      box-shadow: 0 2px 8px rgba(17, 17, 19, .08);
+    }
+
+    .news-card {
+      position: relative;
+      margin-bottom: 12px;
+      padding: 16px 15px 13px;
+      transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+    }
+    .news-card::before {
+      content: "";
+      position: absolute;
+      left: 15px;
+      top: 16px;
+      width: 3px;
+      height: 24px;
+      border-radius: 999px;
+      background: linear-gradient(180deg, #ff2d55, #3478f6);
+      opacity: .72;
+    }
+    .news-card:hover {
+      transform: translateY(-1px);
+      border-color: var(--line-strong);
+      box-shadow: 0 16px 34px rgba(17, 17, 19, .075);
+    }
+    .news-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 0 58px 0 12px;
+      margin-bottom: 11px;
+    }
+    .rating {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 44px;
+      height: 24px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      border: 1px solid rgba(60, 60, 67, .10);
+    }
+    .rating.s { background: var(--red-soft); color: var(--red); }
+    .rating.a { background: var(--amber-soft); color: var(--amber); }
+    .rating.b { background: var(--blue-soft); color: var(--blue); }
+    .check {
+      position: absolute;
+      top: 13px;
+      right: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 54px;
+      height: 32px;
+      padding: 0 11px;
+      border: 1px solid var(--line-strong);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .9);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 760;
+      font-family: inherit;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .check::before {
+      display: none;
+    }
+    .check.on {
+      background: var(--black);
+      color: white;
+      border-color: transparent;
+      box-shadow: 0 8px 18px rgba(17, 17, 19, .14);
+    }
+    .check.on::after {
+      display: none;
+    }
+    .news-card h3 {
+      margin: 0;
+      color: var(--ink);
+      font-size: 16.5px;
+      line-height: 1.34;
+      font-weight: 760;
+    }
+    .news-card .why {
+      margin: 8px 0 11px;
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.46;
+    }
+    .source-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 46px;
+      padding-top: 10px;
+      border-top: 1px solid var(--line);
+      color: var(--sub);
+      font-size: 11px;
+      font-weight: 650;
+    }
+    .source-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .source-actions .source-link:last-child {
+      background: var(--black);
+      border-color: var(--black);
+      color: white;
+    }
+    .source-row > span:first-child {
+      min-width: 0;
+      flex: 1;
+    }
+    .source-link {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 62px;
+      min-height: 34px;
+      padding: 0 11px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 760;
+      white-space: nowrap;
+      background: rgba(255, 255, 255, .86);
+      backdrop-filter: blur(12px);
+    }
+    .source-link:hover,
+    .source-link:focus-visible,
+    .mini-menu:focus-visible,
+    .primary:focus-visible,
+    .secondary:focus-visible,
+    .ghost:focus-visible,
+    .filter:focus-visible,
+    .choice:focus-visible {
+      outline: 2px solid rgba(52, 120, 246, .28);
+      outline-offset: 2px;
+    }
+
+    .detail-title {
+      margin: 18px 2px 18px;
+      font-size: 25px;
+      line-height: 1.22;
+      font-weight: 780;
+    }
+    .detail-block {
+      margin-bottom: 12px;
+      padding: 17px 16px 16px;
+    }
+    .detail-block h2 {
+      margin: 0 0 10px;
+      font-size: 15px;
+      font-weight: 760;
+    }
+    .detail-block p {
+      margin: 0;
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.52;
+    }
+    .sticky-actions {
+      position: sticky;
+      bottom: 0;
+      z-index: 5;
+      display: grid;
+      grid-template-columns: 122px 1fr 58px;
+      gap: 10px;
+      padding: 14px 2px 4px;
+      background: linear-gradient(180deg, rgba(247,247,250,0), var(--app) 24%);
+    }
+
+    .primary, .secondary, .ghost {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      border-radius: 15px;
+      font: inherit;
+      font-size: 14px;
+      font-weight: 760;
+      cursor: pointer;
+      text-decoration: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .primary {
+      border: 0;
+      background: var(--black);
+      color: white;
+      box-shadow: 0 12px 24px rgba(17, 17, 19, .16);
+    }
+    .primary.teal { background: var(--black); }
+    .secondary {
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.86);
+      color: var(--ink);
+    }
+    .ghost {
+      border: 0;
+      background: transparent;
+      color: var(--teal);
+    }
+
+    .selected-list {
+      display: grid;
+      gap: 10px;
+    }
+    .selected-row {
+      display: grid;
+      grid-template-columns: 28px 1fr;
+      gap: 10px;
+      align-items: center;
+      min-height: 58px;
+      padding: 12px 14px;
+    }
+    .selected-row strong {
+      display: block;
+      font-size: 14px;
+      line-height: 1.2;
+    }
+    .selected-row span {
+      display: block;
+      margin-top: 4px;
+      color: var(--sub);
+      font-size: 10px;
+    }
+    .tick {
+      display: grid;
+      place-items: center;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--black);
+      color: white;
+      font-weight: 900;
+      font-size: 13px;
+    }
+    .choice-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-top: 13px;
+    }
+    .choice {
+      min-height: 44px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: rgba(255, 255, 255, .86);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 760;
+      cursor: pointer;
+    }
+    .choice.active {
+      border-color: var(--black);
+      background: var(--black);
+      color: white;
+      box-shadow: 0 10px 22px rgba(17, 17, 19, .14);
+    }
+    .guardrail {
+      margin-top: 20px;
+      padding: 16px;
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .image-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+    }
+    .image-card {
+      padding: 14px;
+      overflow: hidden;
+    }
+    .image-preview {
+      height: 102px;
+      border-radius: 18px;
+      margin-bottom: 14px;
+      position: relative;
+      overflow: hidden;
+      border: 1px solid rgba(255,255,255,.72);
+      box-shadow: inset 0 0 0 1px rgba(17,17,19,.025);
+    }
+    .image-preview::before {
+      content: "";
+      position: absolute;
+      inset: auto 10px 10px 10px;
+      height: 28px;
+      border-radius: 14px;
+      background: rgba(255,255,255,.42);
+      backdrop-filter: blur(14px);
+      opacity: .95;
+    }
+    .image-preview::after {
+      content: "";
+      position: absolute;
+      right: 14px;
+      top: 14px;
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: rgba(255,255,255,.54);
+      box-shadow: 0 8px 20px rgba(17,17,19,.08);
+    }
+    .image-card h3 {
+      margin: 0 0 9px;
+      font-size: 15px;
+      font-weight: 760;
+    }
+    .image-card p {
+      margin: 9px 0 0;
+      color: var(--sub);
+      font-size: 11px;
+      line-height: 1.28;
+    }
+    .warning {
+      margin: 18px 0;
+      padding: 16px;
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.45;
+      background: rgba(255,255,255,.86);
+    }
+
+    .draft {
+      padding: 18px 16px;
+    }
+    .draft h2 {
+      margin: 0 0 18px;
+      font-size: 21px;
+      line-height: 1.25;
+      font-weight: 780;
+    }
+    .draft p {
+      margin: 0 0 14px;
+      color: var(--text);
+      font-size: 13px;
+      line-height: 1.58;
+    }
+    .draft .source {
+      margin-top: 18px;
+      padding-top: 14px;
+      border-top: 1px solid var(--line);
+      color: var(--ink);
+      font-weight: 720;
+    }
+    .action-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .double-actions {
+      display: grid;
+      grid-template-columns: 126px 1fr;
+      gap: 10px;
+    }
+
+    .profile {
+      display: grid;
+      grid-template-columns: 56px 1fr;
+      gap: 14px;
+      align-items: center;
+      padding: 16px;
+    }
+    .avatar {
+      width: 48px;
+      height: 48px;
+      border-radius: 24px;
+      background:
+        linear-gradient(white, white) padding-box,
+        linear-gradient(135deg, #ff2d55, #ff9500, #3478f6) border-box;
+      border: 3px solid transparent;
+      position: relative;
+    }
+    .avatar::after {
+      content: "";
+      position: absolute;
+      inset: 8px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #1c1c1e, #52525b);
+    }
+    .profile strong { font-size: 16px; }
+    .profile p {
+      margin: 6px 0 0;
+      color: var(--sub);
+      font-size: 12px;
+    }
+    .setting {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 64px;
+      padding: 14px 16px;
+    }
+    .setting strong { font-size: 14px; }
+    .setting span {
+      display: block;
+      margin-top: 5px;
+      color: var(--sub);
+      font-size: 11px;
+    }
+    .switch {
+      position: relative;
+      width: 46px;
+      height: 26px;
+      border-radius: 13px;
+      background: #34c759;
+      box-shadow: inset 0 0 0 1px rgba(17,17,19,.04);
+    }
+    .switch::after {
+      content: "";
+      position: absolute;
+      right: 3px;
+      top: 3px;
+      width: 20px;
+      height: 20px;
+      border-radius: 50%;
+      background: white;
+    }
+
+    .panel {
+      position: sticky;
+      top: 32px;
+      align-self: start;
+      max-width: 520px;
+      padding: 26px;
+      border: 1px solid rgba(60, 60, 67, .12);
+      border-radius: 30px;
+      background: rgba(255,255,255,.78);
+      box-shadow: 0 22px 54px rgba(17, 17, 19, .075);
+      backdrop-filter: blur(20px) saturate(1.18);
+    }
+    .panel h1 {
+      margin: 0;
+      font-size: 27px;
+      line-height: 1.16;
+      letter-spacing: 0;
+      font-weight: 780;
+    }
+    .panel p {
+      color: var(--text);
+      line-height: 1.62;
+      font-size: 14px;
+    }
+    .panel ul {
+      padding-left: 18px;
+      color: var(--text);
+      line-height: 1.68;
+      font-size: 14px;
+    }
+    .flow-buttons {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      margin-top: 18px;
+    }
+    .flow-buttons a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 42px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(255,255,255,.84);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 720;
+      color: var(--text);
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .toast {
+      position: absolute;
+      z-index: 12;
+      left: 50%;
+      bottom: 112px;
+      transform: translateX(-50%);
+      max-width: 320px;
+      padding: 12px 16px;
+      border-radius: 999px;
+      background: rgba(17, 17, 19, .92);
+      color: white;
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      box-shadow: 0 12px 26px rgba(17, 17, 19, .18);
+      transition: opacity .2s ease, transform .2s ease;
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(-4px);
+    }
+
+    @media (max-width: 940px) {
+      .stage {
+        grid-template-columns: 1fr;
+        justify-items: center;
+      }
+      .phone, .panel { position: static; }
+      .panel { width: min(402px, 100%); }
+    }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <section class="phone" aria-label="iPhone 17 小程序原型">
+      <div class="status" aria-hidden="true">
+        <div class="time">9:41</div>
+        <div class="island"></div>
+        <div class="signal"></div>
+        <div class="battery"></div>
+      </div>
+
+      <section id="home" class="screen active">
+        <header class="top">
+          <h1>AI 情报</h1>
+          <p>刚刚更新 · 已验证 6 条 · 过滤低可信 18 条</p>
+          <button class="mini-menu" type="button" data-toast="更多设置会放在「我的」里">…</button>
+        </header>
+
+        <div class="chips">
+          <span class="chip teal">AI医疗 60%</span>
+          <span class="chip blue">通用AI 40%</span>
+          <span class="chip amber">信源健康 42/58</span>
+        </div>
+
+        <article class="card conclusion">
+          <h2>今日结论</h2>
+          <p>AI 医疗今天不硬凑数量；算力供应链、监管合规、药企平台化是最值得跟的三条主线。</p>
+        </article>
+
+        <div class="alert">未触发重大预警 · 继续监控监管、资本和临床突破</div>
+
+        <div class="filters" aria-label="情报筛选">
+          <button class="filter active" type="button">全部</button>
+          <button class="filter" type="button">S级</button>
+          <button class="filter" type="button">AI医疗</button>
+          <button class="filter" type="button">可创作</button>
+        </div>
+
+        <div class="section">
+          <h2>Top 情报</h2>
+          <p>卡片可直接查看原文或加入创作</p>
+        </div>
+
+        <article class="card news-card">
+          <button class="check on" type="button" aria-label="已加入创作" data-toast="已加入创作池">已加入</button>
+          <div class="news-head">
+            <span class="rating s">S级</span>
+            <span class="chip blue">AI安全</span>
+          </div>
+          <h3>OpenAI 强化网络安全模型，AI攻防进入基础设施风险阶段</h3>
+          <p class="why">高客单价安全运维成为 Agent 商业化强场景。</p>
+          <div class="source-row">
+            <span>官方/权威媒体 · 17:08</span>
+            <span class="source-actions">
+              <a class="source-link" href="#detail" data-screen="detail">详情</a>
+              <a class="source-link" href="https://openai.com/news/" target="_blank" rel="noreferrer">原文 ↗</a>
+            </span>
+          </div>
+        </article>
+
+        <article class="card news-card">
+          <button class="check" type="button" aria-label="加入创作" data-toast="已加入创作池">加入</button>
+          <div class="news-head">
+            <span class="rating a">A级</span>
+            <span class="chip teal">AI医疗</span>
+          </div>
+          <h3>Lilly 用 AI 平台绑定 biotech 数据生态</h3>
+          <p class="why">药企从采购模型转向建设数据-算力-研发飞轮。</p>
+          <div class="source-row">
+            <span>权威媒体 · 单源高可信</span>
+            <span class="source-actions">
+              <a class="source-link" href="#detail" data-screen="detail">详情</a>
+              <a class="source-link" href="https://www.ft.com/" target="_blank" rel="noreferrer">原文 ↗</a>
+            </span>
+          </div>
+        </article>
+      </section>
+
+      <section id="detail" class="screen">
+        <header class="top">
+          <h1>情报详情</h1>
+          <p>S级 · AI安全 · 交叉验证通过</p>
+          <a class="mini-menu" href="#home" data-screen="home">←</a>
+        </header>
+
+        <div class="chips">
+          <span class="rating s">S级</span>
+          <span class="chip green">可创作</span>
+          <span class="chip coral">高发酵</span>
+        </div>
+
+        <h2 class="detail-title">OpenAI 强化网络安全模型，AI 攻防进入基础设施风险阶段</h2>
+
+        <article class="card detail-block">
+          <h2>核心事件</h2>
+          <p>OpenAI 扩大受控网络安全模型能力，并推动安全修复计划，网络攻防从工具能力进入基础设施级风险治理。</p>
+        </article>
+
+        <article class="card detail-block">
+          <h2>为什么重要</h2>
+          <p>安全预算从工具采购上升到董事会风险，Agentic Workflow 在安全运维中具备更清楚的商业化路径。</p>
+        </article>
+
+        <article class="card detail-block">
+          <h2>商业与资本影响</h2>
+          <p>安全厂商、政府网络、关键基础设施可能成为高客单价、高续费率场景。</p>
+        </article>
+
+        <article class="card detail-block">
+          <h2>技术/医疗边界</h2>
+          <p>模型能力覆盖漏洞定位、验证、补丁生成，值得观察其是否外溢到医疗数据安全和医院合规运维。</p>
+        </article>
+
+        <article class="card detail-block">
+          <h2>信源验证</h2>
+          <p>来源：企业官方 / 权威媒体。时间：过去24小时内。验证：交叉验证通过。风险：需关注受控开放与滥用边界。</p>
+        </article>
+
+        <div class="sticky-actions">
+          <a class="source-link" href="https://openai.com/news/" target="_blank" rel="noreferrer">查看原文 ↗</a>
+          <a class="primary teal" href="#create" data-screen="create">加入创作</a>
+          <button class="secondary" type="button" data-toast="已收藏">收藏</button>
+        </div>
+      </section>
+
+      <section id="create" class="screen">
+        <header class="top">
+          <h1>创作配置</h1>
+          <p>已选 3 条 · 先选长度，再选视角</p>
+          <a class="mini-menu" href="#home" data-screen="home">×</a>
+        </header>
+
+        <div class="section">
+          <h2>步骤 1 · 已选情报</h2>
+          <p>最多 5 条，系统按主题聚合</p>
+        </div>
+
+        <div class="selected-list">
+          <div class="card selected-row"><span class="tick">✓</span><div><strong>OpenAI 网络安全模型升级</strong><span>S级 · AI安全</span></div></div>
+          <div class="card selected-row"><span class="tick">✓</span><div><strong>Lilly AI 平台绑定数据生态</strong><span>A级 · AI医疗</span></div></div>
+          <div class="card selected-row"><span class="tick">✓</span><div><strong>Anthropic 锁定存储供应链</strong><span>A级 · 算力供应链</span></div></div>
+        </div>
+
+        <div class="section">
+          <h2>步骤 2 · 生成长度</h2>
+          <p>对应不同发布场景</p>
+          <div class="choice-grid">
+            <button class="choice active" type="button">500字快讯</button>
+            <button class="choice" type="button">1000字新闻</button>
+            <button class="choice" type="button">1500字深文</button>
+          </div>
+        </div>
+
+        <div class="section">
+          <h2>步骤 3 · 写作视角</h2>
+          <div class="chips" style="margin: 13px 0 0;">
+            <span class="chip teal">投研判断</span>
+            <span class="chip blue">医疗产业分析</span>
+            <span class="chip coral">创作者口吻</span>
+          </div>
+        </div>
+
+        <div class="card guardrail">
+          事实约束：不编造融资金额、临床数据、监管结论；成稿底部自动保留信源。
+        </div>
+
+        <a class="primary" href="#images" style="width: 100%; margin-top: 18px;" data-screen="images">下一步：选择图片</a>
+      </section>
+
+      <section id="images" class="screen">
+        <header class="top">
+          <h1>选择图片</h1>
+          <p>显示来源、版权状态和下载权限</p>
+          <a class="mini-menu" href="#create" data-screen="create">←</a>
+        </header>
+
+        <div class="image-grid">
+          <article class="card image-card">
+            <div class="image-preview" style="background: linear-gradient(135deg, #f7c59f 0%, #f3e7d7 48%, #eef0f5 100%); color: var(--amber);"></div>
+            <h3>原文配图</h3>
+            <span class="chip amber">仅预览</span>
+            <p>版权未知，跳转原文，不直接下载。</p>
+          </article>
+          <article class="card image-card">
+            <div class="image-preview" style="background: linear-gradient(135deg, #bfe8d3 0%, #dff4ea 50%, #f4f5f7 100%); color: var(--green);"></div>
+            <h3>官方图片</h3>
+            <span class="chip green">可下载</span>
+            <p>企业官网、发布会、监管机构。</p>
+          </article>
+          <article class="card image-card">
+            <div class="image-preview" style="background: linear-gradient(135deg, #c7d9ff 0%, #dfe8ff 46%, #f5f5f7 100%); color: var(--blue);"></div>
+            <h3>可商用图</h3>
+            <span class="chip blue">可下载</span>
+            <p>授权图库或用户自有素材。</p>
+          </article>
+          <article class="card image-card">
+            <div class="image-preview" style="background: linear-gradient(135deg, #ffd1dc 0%, #d9d5ff 48%, #f7f7fa 100%); color: var(--purple);"></div>
+            <h3>AI概念图</h3>
+            <span class="chip purple">可下载</span>
+            <p>用于概念封面，不伪造成现场图。</p>
+          </article>
+        </div>
+
+        <div class="card warning">版权未知图片不开放下载；官方、授权图库、AI概念图可作为创作素材。</div>
+        <a class="primary teal" href="#draft" style="width: 100%;" data-screen="draft">确认图片并生成结果</a>
+      </section>
+
+      <section id="draft" class="screen">
+        <header class="top">
+          <h1>成稿结果</h1>
+          <p>500字快讯 · 投研判断</p>
+          <a class="mini-menu" href="#create" data-screen="create">↻</a>
+        </header>
+
+        <article class="card draft">
+          <h2>AI安全预算正在被重新定价</h2>
+          <p>过去24小时，OpenAI 对网络安全模型能力的扩展，与 Five Eyes 对 AI 网络攻击能力的警告形成同向信号。AI 安全不再只是工具层创新，而正在进入关键基础设施风险治理。</p>
+          <p>从商业化角度看，安全运维具备高客单价、高续费率和强合规驱动，是 Agentic Workflow 最容易形成付费闭环的场景之一。</p>
+          <p class="source">信源与验证：官方/权威媒体；过去24小时；交叉验证通过。</p>
+        </article>
+
+        <div class="action-grid">
+          <button class="primary teal" type="button" data-toast="正文已复制">复制正文</button>
+          <button class="secondary" type="button" data-toast="图片已下载">下载图片</button>
+          <a class="secondary" href="#create" data-screen="create">重生成</a>
+        </div>
+        <div class="double-actions">
+          <button class="secondary" type="button" data-toast="信源列表已复制">复制信源</button>
+          <button class="primary" type="button" data-toast="已保存到创作记录">保存</button>
+        </div>
+      </section>
+
+      <section id="saved" class="screen">
+        <header class="top">
+          <h1>收藏</h1>
+          <p>选题池 · 可批量进入创作</p>
+          <button class="mini-menu" type="button" data-toast="筛选设置">…</button>
+        </header>
+        <div class="chips">
+          <span class="chip teal">全部 18</span>
+          <span class="chip blue">AI医疗</span>
+          <span class="chip amber">监管</span>
+          <span class="chip coral">资本</span>
+        </div>
+        <article class="card news-card">
+          <button class="check on" type="button" aria-label="已选择">已选</button>
+          <div class="news-head"><span class="rating a">A级</span><span class="chip teal">AI医疗</span></div>
+          <h3>FDA 软件变更控制计划进入落地观察期</h3>
+          <p class="why">PCCP 提高 AI 医疗器械持续迭代的合规确定性。</p>
+          <div class="source-row"><span>监管/权威媒体 · 待跟踪</span><span class="source-actions"><a class="source-link" href="#detail" data-screen="detail">详情</a><a class="source-link" href="https://www.fda.gov/" target="_blank" rel="noreferrer">原文 ↗</a></span></div>
+        </article>
+        <article class="card news-card">
+          <button class="check on" type="button" aria-label="已选择">已选</button>
+          <div class="news-head"><span class="rating b">B级</span><span class="chip amber">算力</span></div>
+          <h3>HBM 与数据中心能耗成为新约束</h3>
+          <p class="why">供应链锁定从 GPU 外溢到内存、封装与能源。</p>
+          <div class="source-row"><span>权威媒体 · 交叉验证</span><span class="source-actions"><a class="source-link" href="#detail" data-screen="detail">详情</a><a class="source-link" href="https://www.reuters.com/" target="_blank" rel="noreferrer">原文 ↗</a></span></div>
+        </article>
+        <a class="primary" href="#create" style="width: 100%;" data-screen="create">用已选情报进入创作</a>
+      </section>
+
+      <section id="me" class="screen">
+        <header class="top">
+          <h1>我的</h1>
+          <p>提醒、偏好与反馈</p>
+          <button class="mini-menu" type="button" data-toast="已同步">✓</button>
+        </header>
+        <div class="card profile">
+          <div class="avatar"></div>
+          <div><strong>AI 医疗产业观察者</strong><p>关注：AI医疗 / 大模型 / 监管合规</p></div>
+        </div>
+        <div class="section"><h2>提醒设置</h2></div>
+        <div class="card setting"><div><strong>每日简报更新</strong><span>每天 08:30</span></div><div class="switch"></div></div>
+        <div class="card setting" style="margin-top: 10px;"><div><strong>S级重大预警</strong><span>触发即推送</span></div><div class="switch"></div></div>
+        <div class="section"><h2>关注领域</h2></div>
+        <div class="chips">
+          <span class="chip teal">AI医疗</span>
+          <span class="chip blue">大模型</span>
+          <span class="chip amber">算力芯片</span>
+          <span class="chip coral">监管</span>
+        </div>
+        <div class="card warning">反馈低质内容 / 信源错误，帮助系统减少孤证、软文和旧闻转载。</div>
+        <button class="primary teal" type="button" style="width: 100%;" data-toast="反馈入口已打开">提交反馈</button>
+      </section>
+
+      <nav class="nav" aria-label="底部导航">
+        <div class="tab-row">
+          <a class="tab active" href="#home" data-screen="home" aria-label="首页">
+            <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9.5V21h13V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
+            首页
+          </a>
+          <a class="tab" href="#saved" data-screen="saved" aria-label="收藏">
+            <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5h10a1.5 1.5 0 0 1 1.5 1.5v15L12 17.5 5.5 21V6A1.5 1.5 0 0 1 7 4.5Z"/></svg>
+            收藏
+          </a>
+          <a class="tab" href="#create" data-screen="create" aria-label="创作">
+            <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5h15"/><path d="m6 16.5 9.8-9.8a2.1 2.1 0 0 1 3 3L9 19.5H6v-3Z"/><path d="m14.5 8 1.5 1.5"/></svg>
+            创作
+          </a>
+          <a class="tab" href="#me" data-screen="me" aria-label="我的">
+            <svg class="tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12.5a4 4 0 1 0 0-8 4 4 0 0 0 0 8Z"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/></svg>
+            我的
+          </a>
+        </div>
+        <div class="home-indicator"></div>
+      </nav>
+      <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    </section>
+
+    <aside class="panel">
+      <h1>上线前 UI/UX 优化稿</h1>
+      <p>这是基于计划落地的 iPhone 17 小程序高保真原型。Figma MCP 当前被 Starter 计划额度限制阻断，因此先以本地可交互原型完成上线级检查。</p>
+      <ul>
+        <li>设备逻辑尺寸：402×874pt。</li>
+        <li>中文字体栈：PingFang SC / Noto Sans SC / 系统字体。</li>
+        <li>每条新闻都有原文入口。</li>
+        <li>创作流程固定为 3 步：选情报、选生成类型/视角、选图成稿。</li>
+        <li>图片下载区分版权状态。</li>
+      </ul>
+      <div class="flow-buttons">
+        <a href="#home" data-screen="home">首页</a>
+        <a href="#detail" data-screen="detail">详情</a>
+        <a href="#create" data-screen="create">创作</a>
+        <a href="#images" data-screen="images">图片</a>
+        <a href="#draft" data-screen="draft">成稿</a>
+        <a href="#saved" data-screen="saved">收藏</a>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const screens = [...document.querySelectorAll('.screen')];
+    const tabs = [...document.querySelectorAll('.tab')];
+    const toast = document.getElementById('toast');
+
+    function getScreenId(id) {
+      return document.getElementById(id) ? id : 'home';
+    }
+
+    function setScreen(id) {
+      id = getScreenId(id);
+      const activeTab = ['images', 'draft'].includes(id) ? 'create' : id;
+      screens.forEach(screen => screen.classList.toggle('active', screen.id === id));
+      tabs.forEach(tab => tab.classList.toggle('active', tab.dataset.screen === activeTab));
+      const active = document.getElementById(id);
+      if (active) active.scrollTop = 0;
+      return id;
+    }
+
+    function navigateToScreen(id, options = {}) {
+      const nextId = setScreen(id);
+      const nextHash = `#${nextId}`;
+      if (window.location.hash !== nextHash) {
+        const method = options.replace ? 'replaceState' : 'pushState';
+        window.history[method](null, '', nextHash);
+      }
+    }
+
+    function showToast(message) {
+      toast.textContent = message;
+      toast.classList.add('show');
+      window.clearTimeout(showToast.timer);
+      showToast.timer = window.setTimeout(() => toast.classList.remove('show'), 1600);
+    }
+
+    document.addEventListener('click', event => {
+      const target = event.target instanceof Element ? event.target : event.target.parentElement;
+      const screenButton = target?.closest('[data-screen]');
+      if (screenButton) {
+        if (screenButton.getAttribute('href')?.startsWith('#')) {
+          event.preventDefault();
+        }
+        navigateToScreen(screenButton.dataset.screen);
+        return;
+      }
+
+      const toastButton = target?.closest('[data-toast]');
+      if (toastButton) {
+        showToast(toastButton.dataset.toast);
+        return;
+      }
+
+      const card = target?.closest('.news-card');
+      if (card && !target?.closest('a, button')) {
+        navigateToScreen('detail');
+      }
+    });
+
+    document.querySelectorAll('.choice').forEach(choice => {
+      choice.addEventListener('click', () => {
+        choice.parentElement.querySelectorAll('.choice').forEach(item => item.classList.remove('active'));
+        choice.classList.add('active');
+      });
+    });
+
+    window.addEventListener('popstate', () => {
+      setScreen(window.location.hash.replace('#', '') || 'home');
+    });
+    navigateToScreen(window.location.hash.replace('#', '') || 'home', { replace: true });
+  </script>
+</body>
+</html>

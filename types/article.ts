@@ -20,8 +20,8 @@ export interface Article {
   subcategory?: Subcategory;
   tags: string[];
   coverImage?: string;
-  readCount: number;
-  likeCount: number;
+  readCount?: number;
+  likeCount?: number;
   status: 'draft' | 'published' | 'archived' | 'pending-review';
   validation: ValidationInfo;
   popularityMetrics?: PopularityMetrics;

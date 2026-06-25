@@ -5,6 +5,11 @@
  */
 import type { Article } from '../../types/article';
 import { classifyImportance } from '../../config/importance';
+import {
+  buildValidationInfo,
+  classifyDeterministicRating,
+  estimateEngagement,
+} from '../utils/articleQuality';
 
 interface RssFeed {
   name: string;
@@ -268,6 +273,130 @@ const RSS_FEEDS: RssFeed[] = [
     country: 'int',
     description: '世界卫生组织新闻',
   },
+  // ===== 国内综合/财经新闻 =====
+  {
+    name: '中国新闻网',
+    url: 'https://www.chinanews.com.cn/rss/scroll-news.xml',
+    category: 'social-news',
+    language: 'zh',
+    country: 'cn',
+    description: '中国新闻网滚动新闻',
+  },
+  {
+    name: '财新网',
+    url: 'https://rss.caixin.com/rss/rss.xml',
+    category: 'social-news',
+    language: 'zh',
+    country: 'cn',
+    description: '财新网 RSS',
+  },
+  {
+    name: '第一财经',
+    url: 'https://www.yicai.com/rss/news.xml',
+    category: 'social-news',
+    language: 'zh',
+    country: 'cn',
+    description: '第一财经新闻',
+  },
+  // ===== 国内科技/AI 垂直 =====
+  {
+    name: '雷峰网',
+    url: 'https://www.leiphone.com/feed',
+    category: 'ai-hot',
+    language: 'zh',
+    country: 'cn',
+    description: 'AI 与科技产业报道',
+  },
+  {
+    name: 'InfoQ中文',
+    url: 'https://www.infoq.cn/feed',
+    category: 'ai-hot',
+    language: 'zh',
+    country: 'cn',
+    description: '技术社区与 AI 工程实践',
+  },
+  {
+    name: 'Founder Park',
+    url: 'https://founderpark.com/feed',
+    category: 'ai-hot',
+    language: 'zh',
+    country: 'cn',
+    description: 'AI 创业生态与技术产品',
+  },
+  // ===== 国际 AI/科技官方与媒体 =====
+  {
+    name: 'OpenAI News',
+    url: 'https://openai.com/news/rss.xml',
+    category: 'ai-hot',
+    language: 'en',
+    country: 'us',
+    description: 'OpenAI 官方新闻',
+  },
+  {
+    name: 'Microsoft AI Blog',
+    url: 'https://blogs.microsoft.com/ai/feed/',
+    category: 'ai-hot',
+    language: 'en',
+    country: 'us',
+    description: 'Microsoft AI 官方博客',
+  },
+  {
+    name: 'NVIDIA AI Blog',
+    url: 'https://blogs.nvidia.com/blog/category/deep-learning/feed/',
+    category: 'ai-hot',
+    language: 'en',
+    country: 'us',
+    description: 'NVIDIA 深度学习与 AI 博客',
+  },
+  {
+    name: 'arXiv cs.AI',
+    url: 'https://export.arxiv.org/rss/cs.AI',
+    category: 'ai-hot',
+    language: 'en',
+    country: 'int',
+    description: 'arXiv 人工智能论文',
+  },
+  {
+    name: 'arXiv cs.LG',
+    url: 'https://export.arxiv.org/rss/cs.LG',
+    category: 'ai-hot',
+    language: 'en',
+    country: 'int',
+    description: 'arXiv 机器学习论文',
+  },
+  {
+    name: 'Nature Machine Learning',
+    url: 'https://www.nature.com/subjects/machine-learning.rss',
+    category: 'ai-hot',
+    language: 'en',
+    country: 'int',
+    description: 'Nature 机器学习主题',
+  },
+  // ===== 国际医疗健康/数字医疗 =====
+  {
+    name: 'NIH News Releases',
+    url: 'https://www.nih.gov/news-events/news-releases/feed',
+    category: 'social-health',
+    language: 'en',
+    country: 'us',
+    description: '美国国立卫生研究院新闻',
+  },
+  {
+    name: 'MobiHealthNews',
+    url: 'https://www.mobihealthnews.com/rss.xml',
+    category: 'ai-medical',
+    language: 'en',
+    country: 'us',
+    description: '数字医疗与健康科技',
+  },
+  {
+    name: 'Healthcare IT News',
+    url: 'https://www.healthcareitnews.com/rss.xml',
+    category: 'ai-medical',
+    language: 'en',
+    country: 'us',
+    description: '医疗 IT 与 AI 医疗',
+  },
 ];
 
 const RSS2JSON_API_KEY = import.meta.env.VITE_RSS2JSON_API_KEY || '';
@@ -360,16 +489,6 @@ function determineCategoryIcon(categoryId: string): string {
   return map[categoryId] || '📄';
 }
 
-function determineRating(title: string, source: string): 'S' | 'A' | 'B' | 'C' {
-  const t = title.toLowerCase();
-  const authoritativeSources = ['新华社', '人民日报', '央视', 'bbc', 'reuters', 'xinhua', 'WHO', 'AP'];
-  const breakingKeywords = ['突发', 'breaking', '紧急', '重大', '独家', 'exclusive'];
-
-  if (breakingKeywords.some(k => t.includes(k))) return 'S';
-  if (authoritativeSources.some(s => source.toLowerCase().includes(s.toLowerCase()))) return 'A';
-  return Math.random() > 0.6 ? 'B' : 'C';
-}
-
 function extractTags(title: string, language: string): string[] {
   const tags: string[] = [];
   const t = title.toLowerCase();
@@ -388,33 +507,46 @@ function extractTags(title: string, language: string): string[] {
   return tags.length > 0 ? tags.slice(0, 5) : ['新闻'];
 }
 
+function cleanRssText(value?: string): string {
+  if (!value) return '';
+  const parser = new DOMParser();
+  const decode = (text: string) =>
+    parser.parseFromString(text, 'text/html').documentElement.textContent || '';
+
+  return decode(decode(value))
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
 function parseRssItems(items: RssItem[], feed: RssFeed): Article[] {
   return items
     .filter(item => item.title && item.title.trim())
     .map((item, index): Article => {
-      const title = item.title?.trim() || '';
-      const description = item.description?.replace(/<[^>]+>/g, '').trim() || '';
+      const title = cleanRssText(item.title);
+      const description = cleanRssText(item.description);
+      const content = cleanRssText(item.content) || description;
       const url = item.link || item.url || '';
       const image =
         item.thumbnail ||
         item.enclosure?.link ||
         item.enclosure?.url ||
-        `https://picsum.photos/600/400?random=${index + 100}`;
+        undefined;
       const publishedAt = item.pubDate || item.published || new Date().toISOString();
       const categoryId = determineCategory(feed.category, title, description);
+      const engagement = estimateEngagement(`${feed.name}-${title}`, feed.language === 'zh' ? 1.1 : 0.9);
 
       return {
         id: generateId(feed.name, index),
         title,
         subtitle: description.slice(0, 100),
         summary: description.slice(0, 200),
-        content: item.content || description,
+        content,
         publishTime: new Date(publishedAt),
         crawlTime: new Date(),
         source: feed.name,
         sourceUrl: url,
         author: item.author || feed.name,
-        rating: determineRating(title, feed.name),
+        rating: classifyDeterministicRating(title, feed.name),
         importance: classifyImportance(title, feed.name, new Date(publishedAt)),
         category: {
           id: categoryId,
@@ -424,17 +556,15 @@ function parseRssItems(items: RssItem[], feed: RssFeed): Article[] {
         },
         tags: extractTags(title, feed.language),
         coverImage: image,
-        readCount: Math.floor(Math.random() * 8000) + 200,
-        likeCount: Math.floor(Math.random() * 500) + 10,
+        readCount: engagement.readCount,
+        likeCount: engagement.likeCount,
         status: 'published',
-        validation: {
-          score: 80 + Math.floor(Math.random() * 20),
-          status: 'verified',
+        validation: buildValidationInfo({
+          title,
+          source: feed.name,
           sources: [feed.name],
-          checks: [],
-          issues: [],
-          lastCheckedAt: new Date(),
-        },
+          url,
+        }),
       };
     });
 }
@@ -488,9 +618,13 @@ export async function fetchRssArticlesByCategory(categoryId: string, limit = 30)
     if (categoryId === 'social-health') return f.category === 'social-health';
     // social-news：取 social-news feed（含权威媒体综合类）
     return f.category === 'social-news';
-  }).slice(0, 8); // 每次最多并发8个feed
+  });
 
-  const results = await Promise.allSettled(relevantFeeds.map(fetchRssFeed));
+  const domesticFeeds = relevantFeeds.filter(f => f.language === 'zh').slice(0, 8);
+  const internationalFeeds = relevantFeeds.filter(f => f.language !== 'zh').slice(0, 8);
+  const selectedFeeds = [...domesticFeeds, ...internationalFeeds];
+
+  const results = await Promise.allSettled(selectedFeeds.map(fetchRssFeed));
   const articles: Article[] = [];
 
   results.forEach(r => {
